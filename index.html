@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carnet de séance</title>
+<meta name="claude:search" content="Carnet d'entraînement de musculation à la maison : on choisit une des quatre séances du programme, on note répétitions, charges ou durées série par série à côté d’une petite vignette de chaque exercice (position de départ, d’arrivée et flèche du mouvement), avec un minuteur de repos et les charges de la fois précédente. L'app génère un fichier FIT de type Weight Training, livré zippé, à importer sur Strava, plus un titre et un résumé à coller. Bandeau orange, lignes de séries à cocher, façon tracker de muscu ou carnet de salle.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121314);--ink:light-dark(#15171a,#f2f1ee);--mut:light-dark(#5f636a,#a4a8ae);--line:light-dark(#e3e2de,#2c2e31);--soft:light-dark(#f5f4f1,#1c1d20);--acc:#ff5a1f;--on:#15171a;--hd:'Barlow Condensed','Arial Narrow',Impact,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+h1,h2,h3{font-family:var(--hd);font-weight:700;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.w{max-width:780px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left,0px))}
+.lnk{background:none;border:0;color:var(--mut);font-weight:600;padding:8px 4px;min-height:44px}
+.lnk:hover{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--acc);color:var(--on);padding:30px 0 22px}
+header h1{font-size:clamp(36px,6vw,50px)}
+header p{margin:6px 0 20px;font-weight:500;max-width:54ch}
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#tabs button{border:0;border-radius:12px;background:rgb(255 255 255/.3);color:var(--on);padding:10px 12px 12px;text-align:left;min-height:72px}
+#tabs b{display:block;font-family:var(--hd);font-size:24px;line-height:1}
+#tabs span{display:block;font-size:14px;font-weight:600;line-height:1.2;margin-top:4px}
+#tabs button[aria-pressed=true]{background:var(--on);color:#fff}
+@media(max-width:560px){#tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header><div class="w">
+<h1>Carnet de séance</h1>
+<p>Note tes séries pendant l'entraînement, puis exporte la séance en fichier .FIT pour Strava.</p>
+<div id="tabs" role="group" aria-label="Choix de la séance"></div>
+</div></header>
+
+<style>
+#info{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding-block:16px 6px;border-bottom:2px solid var(--ink)}
+#info h2{font-size:30px;flex:1 1 100%}
+#info span{color:var(--mut);font-size:15px}
+#info .lnk{margin-left:auto}
+#note{margin:10px 0 0;font-size:15px;color:var(--mut)}
+#list{list-style:none;margin:0;padding:0}
+.ex{padding:22px 0 18px;border-bottom:1px solid var(--line)}
+.ex h3{font-size:27px;display:flex;gap:10px;align-items:baseline}
+.top{display:grid;grid-template-columns:minmax(0,1fr) clamp(104px,24vw,148px);gap:4px 14px;align-items:start}
+.fig{width:100%;height:auto;display:block;margin-top:2px}
+.fig polyline{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:4.4}
+.fig .k{stroke:var(--ink)}.fig .g,.fig .gb{stroke:var(--mut);opacity:.45}.fig .kh,.fig .kd{fill:var(--ink)}.fig .gh,.fig .gd{fill:var(--mut);opacity:.45}
+.fig .kb,.fig .gb{fill:none;stroke-width:2.6}.fig .kb{stroke:var(--ink)}
+.fig .ar{fill:none;stroke:var(--acc);stroke-width:2.6;stroke-linecap:round}.fig .ah{fill:var(--acc)}
+.fig .pr{fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;opacity:.7}.fig .pb{fill:var(--line)}
+.ex h3 i{font-style:normal;color:var(--acc);font-size:24px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 2px;color:var(--mut);font-size:15px}
+.meta b{color:var(--ink);font-weight:600}
+.up{background:var(--acc);color:var(--on);font-weight:600;border-radius:6px;padding:0 8px}
+.tip{font-size:15px;color:var(--mut);margin:0 0 10px}
+.last{font-size:15px;margin:0 0 10px}
+.last:empty{display:none}
+.last b{font-weight:600}
+.ex select{height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--soft);padding:0 10px;margin:0 0 10px;font-size:16px}
+.sets{display:grid;gap:8px}
+.set{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) 56px;gap:8px;align-items:center}
+.set.one{grid-template-columns:40px minmax(0,1fr) 56px}
+.set label{font-family:var(--hd);font-size:21px;color:var(--mut)}
+.f{position:relative;display:block}
+.f input{width:100%;height:50px;border:1.5px solid var(--line);border-radius:10px;background:var(--soft);padding:0 44px 0 12px;font-size:19px;font-weight:600}
+.f input::placeholder{color:var(--mut);opacity:.6;font-weight:500}
+.f span{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--mut);pointer-events:none}
+.ok{height:50px;border-radius:10px;border:1.5px solid var(--line);background:transparent;font-size:22px;font-weight:700}
+.set.done .ok{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.set.done input{border-color:var(--acc)}
+.more{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px}
+</style>
+<main class="w">
+<div id="info"><h2 id="sn">Séance</h2><span id="sd"></span><span id="ss"></span><button class="lnk" id="clear" type="button">Vider la séance</button></div>
+<p id="note"></p>
+<ol id="list"></ol>
+</main>
+
+<style>
+#hist{padding-block:40px 20px}
+#hist h2{font-size:32px}
+#hst{color:var(--mut);margin:4px 0 12px;font-size:15px}
+#hl{list-style:none;margin:0;padding:0}
+#hl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+#hl b{font-family:var(--hd);font-size:21px;font-weight:600}
+#hl small{grid-column:1;color:var(--mut);font-size:14px}
+#hl div{grid-row:1/3;grid-column:2;display:flex;gap:4px}
+</style>
+<section id="hist" class="w" aria-labelledby="ht">
+<h2 id="ht">Historique</h2>
+<p id="hst">Chargement…</p>
+<ol id="hl"></ol>
+</section>
+
+<style>
+#bar{position:fixed;inset:auto 0 0 0;background:light-dark(#15171a,#050506);color:#fff;padding:12px 0 max(12px,env(safe-area-inset-bottom,0px));z-index:5;border-top:1px solid #2c2e31}
+#bar .w{display:flex;align-items:center;gap:12px}
+#sum{flex:1;line-height:1.2}
+#sum b{display:block;font-family:var(--hd);font-size:22px}
+#sum span{font-size:14px;color:#b9bcc1}
+#rest{border:0;border-radius:10px;background:#2b2e33;color:#fff;min-height:48px;padding:0 14px;font-weight:600}
+#rest b{font-family:var(--hd);font-size:24px;margin-left:4px}
+#rest.zero{background:var(--acc);color:var(--on)}
+.cta{border:0;border-radius:10px;background:var(--acc);color:var(--on);font-weight:700;min-height:48px;padding:0 18px;font-size:17px}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 8px 8px 16px;display:flex;gap:8px;align-items:center;z-index:6;max-width:calc(100% - 32px)}
+#toast[hidden],#rest[hidden]{display:none}
+#toast button{background:none;border:0;color:var(--acc);font-weight:700;min-height:40px;padding:0 10px}
+</style>
+<div id="bar"><div class="w">
+<div id="sum"><b id="nb">0 série</b><span id="vol">Rien de noté pour l'instant</span></div>
+<button id="rest" type="button" hidden aria-live="polite">Repos<b id="rt">0:00</b></button>
+<button id="go" class="cta" type="button">Exporter</button>
+</div></div>
+<div id="toast" hidden role="status"><span id="tm"></span><button id="tu" type="button">Annuler</button></div>
+
+<style>
+#dlg{position:fixed;inset:0;background:rgb(0 0 0/.5);z-index:10;display:grid;place-items:end center;overflow:auto}
+#dlg[hidden]{display:none}
+#pan{background:var(--bg);width:min(640px,100%);border-radius:18px 18px 0 0;padding:22px 20px max(22px,env(safe-area-inset-bottom,0px));max-height:94vh;overflow:auto}
+#pan header{all:unset;display:flex;justify-content:space-between;align-items:center}
+#pan h2{font-size:32px}
+.fl{display:grid;gap:4px;margin-top:14px;font-size:14px;font-weight:600;color:var(--mut)}
+.fl input,.fl textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--soft);padding:10px 12px;font-size:16px;font-weight:500;color:var(--ink)}
+.fl input{height:48px}
+.fl textarea{min-height:170px;resize:vertical;line-height:1.45}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btn{border:1.5px solid var(--ink);background:transparent;border-radius:10px;min-height:48px;padding:0 16px;font-weight:600}
+#ok{min-height:1.5em;margin:12px 0 0;font-weight:600}
+#steps{margin:16px 0 0;padding:14px 16px 14px 34px;background:var(--soft);border-radius:12px;font-size:15px}
+#steps li+li{margin-top:4px}
+#steps a{color:inherit;font-weight:600;text-decoration-color:var(--acc);text-decoration-thickness:2px}
+</style>
+<div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dt">
+<div id="pan">
+<header><h2 id="dt">Exporter pour Strava</h2><button class="lnk" id="x" type="button">Fermer</button></header>
+<label class="fl">Titre de l'activité<input id="ti" autocomplete="off"></label>
+<div class="two">
+<label class="fl">Début<input id="st" type="datetime-local"></label>
+<label class="fl">Durée (min)<input id="du" type="number" inputmode="numeric" min="5" max="300"></label>
+</div>
+<label class="fl">Résumé à coller en description<textarea id="tx"></textarea></label>
+<div class="acts">
+<button class="cta" id="dl" type="button">Télécharger le fichier</button>
+<button class="btn" id="ct" type="button">Copier le titre</button>
+<button class="btn" id="cx" type="button">Copier le résumé</button>
+<button class="lnk" id="sv" type="button">Enregistrer sans fichier</button>
+</div>
+<p id="ok" role="status"></p>
+<ol id="steps">
+<li id="s1">Le fichier arrive en .zip : ouvre-le pour récupérer le .fit.</li>
+<li>Sur <a href="https://www.strava.com/upload/select" target="_blank" rel="noopener">strava.com/upload/select</a>, dépose le .fit.</li>
+<li>Colle le titre et le résumé, vérifie le type « Musculation », puis enregistre. Les exercices, séries, reps et charges apparaissent dans le journal de l'activité.</li>
+</ol>
+</div>
+</div>
+
+<script>
+{
+const P=[
+{id:'s1',n:1,day:'Lun',name:'Pecs / épaules / triceps',dur:60,ex:[
+ {id:'dc',n:'Développé couché haltères',p:'4 × 8–12',k:4,hi:12,c:[0,6],w:'kg par haltère',tip:'Coudes à 45°, descends jusqu’au niveau du banc, pas plus bas.'},
+ {id:'pp',n:'Pompes sur poignées',p:'3 séries à 1–2 reps de l’échec',k:3,bw:1,hi:15,hiV:0,msg:'Passe aux pieds sur le banc',v:[['Pieds au sol',22,77],['Pieds sur le banc',22,13]],tip:'Coudes à 45°, flexion à environ 90°.'},
+ {id:'sp',n:'Squeeze press',p:'3 × 12–15',k:3,hi:15,c:[0,13],w:'kg par haltère',tip:'Haltères collés, presse-les l’un contre l’autre tout du long.'},
+ {id:'de',n:'Développé épaules haltères',p:'3 × 8–12',k:3,hi:12,v:[['Assis',24,17],['Debout',24,24]],w:'kg par haltère',tip:'Coudes légèrement en avant, abdos gainés, sans cambrer.'},
+ {id:'el',n:'Élévations latérales',p:'4 × 12–15',k:4,hi:15,c:[14,34],w:'kg par haltère',tip:'Charge légère, bras un peu fléchis, jusqu’à hauteur d’épaules maximum.'},
+ {id:'ps',n:'Pompes serrées',p:'3 séries à 1–2 reps de l’échec',k:3,bw:1,v:[['Sur les pieds',22,11],['Sur les genoux',22,33]],tip:'Mains rapprochées sur les poignées, coudes le long du corps.'},
+ {id:'kb',n:'Kickback triceps',p:'3 × 12–15 par bras',k:3,hi:15,c:[30,6],w:'kg',tip:'Main et genou sur le banc, coude collé et immobile.'}]},
+{id:'s2',n:2,day:'Mar',name:'Dos / biceps',dur:60,ex:[
+ {id:'rb',n:'Rowing barre buste penché',p:'4 × 8–10',k:4,hi:10,c:[23,46],w:'kg total',tip:'Dos plat, buste à 45°, tire vers le bas du ventre, coudes à 45°.'},
+ {id:'rh',n:'Rowing haltère à un bras',p:'4 × 10–12 par bras',k:4,hi:12,c:[23,2],w:'kg',tip:'Tire le coude vers la hanche, étire bien le dos en bas.'},
+ {id:'oi',n:'Oiseau haltères',p:'3 × 12–15',k:3,hi:15,c:[14,3],w:'kg par haltère',tip:'Buste penché, dos plat, charge légère, jusqu’à hauteur du buste.'},
+ {id:'hs',n:'Haussements d’épaules',p:'3 × 12–15',k:3,hi:15,v:[['Barre',26,1],['Haltères',26,5]],w:'kg',tip:'Monte droit vers les oreilles, sans rouler les épaules.'},
+ {id:'cb',n:'Curl barre debout',p:'3 × 8–12',k:3,hi:12,c:[7,3],w:'kg total',tip:'Coudes fixes, pas d’élan.'},
+ {id:'cm',n:'Curl marteau haltères',p:'3 × 10–12',k:3,hi:12,c:[7,16],w:'kg par haltère',tip:'Paumes face à face.'}]},
+{id:'s3',n:3,day:'Jeu',name:'Jambes',dur:60,ex:[
+ {id:'sg',n:'Squat gobelet',p:'4 × 10–15',k:4,hi:15,c:[28,37],w:'kg',tip:'Talons au sol, descends le plus bas possible dos droit.'},
+ {id:'fb',n:'Fentes bulgares',p:'3 × 8–12 par jambe',k:3,hi:12,c:[17,18],w:'kg par haltère',tip:'Pied arrière sur le banc, calé contre un mur.'},
+ {id:'sr',n:'Soulevé de terre roumain',p:'4 × 8–10',k:4,hi:10,c:[8,23],w:'kg total',tip:'Dos plat, hanches vers l’arrière, barre collée aux jambes.'},
+ {id:'ht',n:'Hip thrust',p:'3 × 10–12',k:3,hi:12,c:[10,1],w:'kg total',tip:'Serviette sur la barre, menton rentré, bassin verrouillé en haut.'},
+ {id:'mo',n:'Mollets debout',p:'4 × 12–20',k:4,hi:20,c:[1,20],w:'kg par haltère',tip:'Pointes de pieds sur un disque, monte haut, descends lentement.'}]},
+{id:'s4',n:4,day:'Sam',name:'Abdos',dur:20,circuit:1,ex:[
+ {id:'pl',n:'Planche sur les avant-bras',p:'30 à 60 s',k:3,t:1,bw:1,c:[19,43],tip:'Corps aligné, fessiers et abdos serrés.'},
+ {id:'rj',n:'Relevés de jambes au sol',p:'10–15 reps',k:3,bw:1,c:[16,8],tip:'Mains sous les fesses, lombaires plaquées au sol.'},
+ {id:'cl',n:'Crunch lesté',p:'12–15 reps',k:3,hi:15,c:[6,79],w:'kg',tip:'Haltère ou disque contre la poitrine.'},
+ {id:'rr',n:'Rotations russes',p:'16–20 reps au total',k:3,hi:20,c:[5,46],w:'kg',tip:'Avec un haltère, de la poitrine vers chaque hanche.'},
+ {id:'lt',n:'Planche latérale',p:'30 s par côté',k:3,t:1,bw:1,sides:2,c:[19,66],tip:'Hanches hautes, corps bien aligné.'}]}];
+const DAY={1:'s1',2:'s2',4:'s3',6:'s4'};
+const FIG={"dc": "<path class=\"pr\" d=\"M4,84 H116\"/><rect class=\"pb\" x=\"14\" y=\"62\" width=\"66\" height=\"4\" rx=\"1.5\"/><path class=\"pr\" d=\"M19,66 V84 M75,66 V84\"/><polyline class=\"g\" points=\"58.0,57.0 73.2,68.3 84.0,84.0 90.0,84.0\"/><polyline class=\"g\" points=\"58.0,57.0 28.0,57.0\"/><polyline class=\"g\" points=\"28.0,57.0 42.3,52.6 30.0,46.0\"/><circle class=\"gh\" cx=\"19.0\" cy=\"57.0\" r=\"5.5\"/><circle class=\"gd\" cx=\"30.0\" cy=\"46.0\" r=\"3.6\"/><polyline class=\"k\" points=\"58.0,57.0 73.2,68.3 84.0,84.0 90.0,84.0\"/><polyline class=\"k\" points=\"58.0,57.0 28.0,57.0\"/><polyline class=\"k\" points=\"28.0,57.0 28.0,42.0 28.0,28.0\"/><circle class=\"kh\" cx=\"19.0\" cy=\"57.0\" r=\"5.5\"/><circle class=\"kd\" cx=\"28.0\" cy=\"28.0\" r=\"3.6\"/><path class=\"ar\" d=\"M29.6,42.4 Q29.0,37.0 28.6,33.4\"/><path class=\"ah\" d=\"M32.0,36.4 L28.0,28.4 L25.9,37.0Z\"/>", "sp": "<path class=\"pr\" d=\"M4,84 H116\"/><rect class=\"pb\" x=\"14\" y=\"62\" width=\"66\" height=\"4\" rx=\"1.5\"/><path class=\"pr\" d=\"M19,66 V84 M75,66 V84\"/><polyline class=\"g\" points=\"58.0,57.0 73.2,68.3 84.0,84.0 90.0,84.0\"/><polyline class=\"g\" points=\"58.0,57.0 28.0,57.0\"/><polyline class=\"g\" points=\"28.0,57.0 42.9,58.9 33.0,49.0\"/><circle class=\"gh\" cx=\"19.0\" cy=\"57.0\" r=\"5.5\"/><circle class=\"gd\" cx=\"33.0\" cy=\"49.0\" r=\"3.6\"/><polyline class=\"k\" points=\"58.0,57.0 73.2,68.3 84.0,84.0 90.0,84.0\"/><polyline class=\"k\" points=\"58.0,57.0 28.0,57.0\"/><polyline class=\"k\" points=\"28.0,57.0 28.0,42.0 28.0,28.0\"/><circle class=\"kh\" cx=\"19.0\" cy=\"57.0\" r=\"5.5\"/><circle class=\"kd\" cx=\"28.0\" cy=\"28.0\" r=\"3.6\"/><path class=\"ar\" d=\"M32.0,44.8 Q30.5,38.5 29.4,33.8\"/><path class=\"ah\" d=\"M33.1,36.4 L28.2,29.0 L27.2,37.8Z\"/>", "pp": "<path class=\"pr\" d=\"M4,84 H116\"/><path class=\"pr\" d=\"M39,83 h10 M44,83 v-5\"/><polyline class=\"g\" points=\"68.1,64.2 86.8,67.9 99.5,82.0 102.5,83.0\"/><polyline class=\"g\" points=\"68.1,64.2 42.3,49.0\"/><polyline class=\"g\" points=\"42.3,49.0 46.8,63.3 44.0,77.0\"/><circle class=\"gh\" cx=\"34.5\" cy=\"44.4\" r=\"5.5\"/><polyline class=\"k\" points=\"64.7,71.9 83.7,71.5 99.5,82.0 102.5,83.0\"/><polyline class=\"k\" points=\"64.7,71.9 36.1,63.0\"/><polyline class=\"k\" points=\"36.1,63.0 50.9,64.8 44.0,77.0\"/><circle class=\"kh\" cx=\"27.5\" cy=\"60.3\" r=\"5.5\"/><path class=\"ar\" d=\"M41.0,51.8 Q39.2,56.0 37.9,58.8\"/><path class=\"ah\" d=\"M36.5,54.5 L35.9,63.3 L42.1,57.0Z\"/>", "ps": "<path class=\"pr\" d=\"M4,84 H116\"/><path class=\"pr\" d=\"M39,83 h10 M44,83 v-5\"/><polyline class=\"g\" points=\"68.1,64.2 86.8,67.9 99.5,82.0 102.5,83.0\"/><polyline class=\"g\" points=\"68.1,64.2 42.3,49.0\"/><polyline class=\"g\" points=\"42.3,49.0 46.8,63.3 44.0,77.0\"/><circle class=\"gh\" cx=\"34.5\" cy=\"44.4\" r=\"5.5\"/><polyline class=\"k\" points=\"64.6,72.1 83.6,71.6 99.5,82.0 102.5,83.0\"/><polyline class=\"k\" points=\"64.6,72.1 36.0,63.3\"/><polyline class=\"k\" points=\"36.0,63.3 50.9,64.8 44.0,77.0\"/><circle class=\"kh\" cx=\"27.4\" cy=\"60.7\" r=\"5.5\"/><path class=\"ar\" d=\"M41.0,51.9 Q39.1,56.1 37.9,59.0\"/><path class=\"ah\" d=\"M36.4,54.7 L35.8,63.6 L42.0,57.2Z\"/>", "de": "<path class=\"pr\" d=\"M4,84 H116\"/><polyline class=\"g\" points=\"60.0,48.0 60.0,20.0\"/><polyline class=\"g\" points=\"53.0,20.0 67.0,20.0\"/><polyline class=\"g\" points=\"55.5,48.0 64.5,48.0\"/><polyline class=\"g\" points=\"53.0,20.0 39.1,25.7 42.0,12.0\"/><polyline class=\"g\" points=\"67.0,20.0 80.9,25.7 78.0,12.0\"/><polyline class=\"g\" points=\"55.5,48.0 49.2,65.9 55.0,84.0\"/><polyline class=\"g\" points=\"64.5,48.0 70.8,65.9 65.0,84.0\"/><circle class=\"gh\" cx=\"60.0\" cy=\"11.0\" r=\"5.5\"/><circle class=\"gd\" cx=\"42.0\" cy=\"12.0\" r=\"3.6\"/><circle class=\"gd\" cx=\"78.0\" cy=\"12.0\" r=\"3.6\"/><polyline class=\"k\" points=\"60.0,48.0 60.0,20.0\"/><polyline class=\"k\" points=\"53.0,20.0 67.0,20.0\"/><polyline class=\"k\" points=\"55.5,48.0 64.5,48.0\"/><polyline class=\"k\" points=\"53.0,20.0 47.6,6.0 48.0,-8.0\"/><polyline class=\"k\" points=\"67.0,20.0 72.4,6.0 72.0,-8.0\"/><polyline class=\"k\" points=\"55.5,48.0 49.2,65.9 55.0,84.0\"/><polyline class=\"k\" points=\"64.5,48.0 70.8,65.9 65.0,84.0\"/><circle class=\"kh\" cx=\"60.0\" cy=\"11.0\" r=\"5.5\"/><circle class=\"kd\" cx=\"48.0\" cy=\"-8.0\" r=\"3.6\"/><circle class=\"kd\" cx=\"72.0\" cy=\"-8.0\" r=\"3.6\"/><path class=\"ar\" d=\"M84.8,10.0 Q83.0,4.0 81.7,-0.3\"/><path class=\"ah\" d=\"M85.6,2.1 L80.3,-5.0 L79.8,3.8Z\"/>", "el": "<path class=\"pr\" d=\"M4,84 H116\"/><polyline class=\"g\" points=\"60.0,48.0 60.0,20.0\"/><polyline class=\"g\" points=\"53.0,20.0 67.0,20.0\"/><polyline class=\"g\" points=\"55.5,48.0 64.5,48.0\"/><polyline class=\"g\" points=\"53.0,20.0 48.0,34.1 50.0,48.0\"/><polyline class=\"g\" points=\"67.0,20.0 72.0,34.1 70.0,48.0\"/><polyline class=\"g\" points=\"55.5,48.0 49.2,65.9 55.0,84.0\"/><polyline class=\"g\" points=\"64.5,48.0 70.8,65.9 65.0,84.0\"/><circle class=\"gh\" cx=\"60.0\" cy=\"11.0\" r=\"5.5\"/><circle class=\"gd\" cx=\"50.0\" cy=\"48.0\" r=\"3.6\"/><circle class=\"gd\" cx=\"70.0\" cy=\"48.0\" r=\"3.6\"/><polyline class=\"k\" points=\"60.0,48.0 60.0,20.0\"/><polyline class=\"k\" points=\"53.0,20.0 67.0,20.0\"/><polyline class=\"k\" points=\"55.5,48.0 64.5,48.0\"/><polyline class=\"k\" points=\"53.0,20.0 38.9,25.0 25.0,23.0\"/><polyline class=\"k\" points=\"67.0,20.0 81.1,25.0 95.0,23.0\"/><polyline class=\"k\" points=\"55.5,48.0 49.2,65.9 55.0,84.0\"/><polyline class=\"k\" points=\"64.5,48.0 70.8,65.9 65.0,84.0\"/><circle class=\"kh\" cx=\"60.0\" cy=\"11.0\" r=\"5.5\"/><circle class=\"kd\" cx=\"25.0\" cy=\"23.0\" r=\"3.6\"/><circle class=\"kd\" cx=\"95.0\" cy=\"23.0\" r=\"3.6\"/><path class=\"ar\" d=\"M71.3,43.2 Q75.4,28.4 89.2,24.6\"/><path class=\"ah\" d=\"M86.8,28.4 L94.0,23.3 L85.2,22.6Z\"/>", "kb": "<path class=\"pr\" d=\"M4,84 H116\"/><rect class=\"pb\" x=\"20\" y=\"64\" width=\"68\" height=\"4\" rx=\"1.5\"/><path class=\"pr\" d=\"M25,68 V84 M83,68 V84\"/><polyline class=\"g\" points=\"40.0,45.0 43.0,63.8 24.0,64.0 18.0,64.0\"/><polyline class=\"g\" points=\"40.0,45.0 41.0,64.0 41.9,83.0 47.9,83.0\"/><polyline class=\"g\" points=\"40.0,45.0 70.0,45.0\"/><polyline class=\"g\" points=\"70.0,45.0 55.3,48.0 56.0,62.0\"/><polyline class=\"g\" points=\"70.0,45.0 72.7,59.8 86.0,64.0\"/><circle class=\"gh\" cx=\"79.0\" cy=\"45.0\" r=\"5.5\"/><circle class=\"gd\" cx=\"56.0\" cy=\"62.0\" r=\"3.6\"/><polyline class=\"k\" points=\"40.0,45.0 43.0,63.8 24.0,64.0 18.0,64.0\"/><polyline class=\"k\" points=\"40.0,45.0 41.0,64.0 41.9,83.0 47.9,83.0\"/><polyline class=\"k\" points=\"40.0,45.0 70.0,45.0\"/><polyline class=\"k\" points=\"70.0,45.0 55.0,45.3 44.0,54.0\"/><polyline class=\"k\" points=\"70.0,45.0 72.7,59.8 86.0,64.0\"/><circle class=\"kh\" cx=\"79.0\" cy=\"45.0\" r=\"5.5\"/><circle class=\"kd\" cx=\"44.0\" cy=\"54.0\" r=\"3.6\"/><path class=\"ar\" d=\"M53.1,62.3 Q46.7,63.0 45.2,58.1\"/><path class=\"ah\" d=\"M49.1,60.5 L43.8,53.4 L43.3,62.2Z\"/>", "rb": "<path class=\"pr\" d=\"M4,84 H116\"/><polyline class=\"g\" points=\"42.0,44.0 45.7,62.6 49.5,81.3 55.5,81.3\"/><polyline class=\"g\" points=\"42.0,44.0 65.6,25.5\"/><polyline class=\"g\" points=\"65.6,25.5 65.8,40.5 65.9,54.5\"/><circle class=\"gh\" cx=\"72.7\" cy=\"20.0\" r=\"5.5\"/><circle class=\"gb\" cx=\"65.9\" cy=\"54.5\" r=\"6.5\"/><polyline class=\"k\" points=\"42.0,44.0 45.7,62.6 49.5,81.3 55.5,81.3\"/><polyline class=\"k\" points=\"42.0,44.0 65.6,25.5\"/><polyline class=\"k\" points=\"65.6,25.5 60.3,39.5 55.3,52.6\"/><circle class=\"kh\" cx=\"72.7\" cy=\"20.0\" r=\"5.5\"/><circle class=\"kb\" cx=\"55.3\" cy=\"52.6\" r=\"6.5\"/><path class=\"ar\" d=\"M63.9,55.5 Q59.9,57.5 57.5,55.0\"/><path class=\"ah\" d=\"M62.0,55.3 L54.1,51.3 L57.5,59.5Z\"/>", "rh": "<path class=\"pr\" d=\"M4,84 H116\"/><rect class=\"pb\" x=\"20\" y=\"64\" width=\"68\" height=\"4\" rx=\"1.5\"/><path class=\"pr\" d=\"M25,68 V84 M83,68 V84\"/><polyline class=\"g\" points=\"40.0,45.0 43.0,63.8 24.0,64.0 18.0,64.0\"/><polyline class=\"g\" points=\"40.0,45.0 41.0,64.0 41.9,83.0 47.9,83.0\"/><polyline class=\"g\" points=\"40.0,45.0 70.0,45.0\"/><polyline class=\"g\" points=\"70.0,45.0 70.0,60.0 70.0,74.0\"/><polyline class=\"g\" points=\"70.0,45.0 72.7,59.8 86.0,64.0\"/><circle class=\"gh\" cx=\"79.0\" cy=\"45.0\" r=\"5.5\"/><circle class=\"gd\" cx=\"70.0\" cy=\"74.0\" r=\"3.6\"/><polyline class=\"k\" points=\"40.0,45.0 43.0,63.8 24.0,64.0 18.0,64.0\"/><polyline class=\"k\" points=\"40.0,45.0 41.0,64.0 41.9,83.0 47.9,83.0\"/><polyline class=\"k\" points=\"40.0,45.0 70.0,45.0\"/><polyline class=\"k\" points=\"70.0,45.0 55.5,41.0 56.0,55.0\"/><polyline class=\"k\" points=\"70.0,45.0 72.7,59.8 86.0,64.0\"/><circle class=\"kh\" cx=\"79.0\" cy=\"45.0\" r=\"5.5\"/><circle class=\"kd\" cx=\"56.0\" cy=\"55.0\" r=\"3.6\"/><path class=\"ar\" d=\"M66.1,71.3 Q59.8,66.9 57.8,60.7\"/><path class=\"ah\" d=\"M61.7,63.0 L56.3,56.0 L55.9,64.8Z\"/>", "oi": "<path class=\"pr\" d=\"M4,84 H116\"/><polyline class=\"g\" points=\"60.0,46.0 60.0,33.0\"/><polyline class=\"g\" points=\"52.0,33.0 68.0,33.0\"/><polyline class=\"g\" points=\"55.5,46.0 64.5,46.0\"/><polyline class=\"g\" points=\"52.0,33.0 53.5,47.9 55.0,61.8\"/><polyline class=\"g\" points=\"68.0,33.0 66.5,47.9 65.0,61.8\"/><polyline class=\"g\" points=\"55.5,46.0 54.8,65.0 54.0,84.0\"/><polyline class=\"g\" points=\"64.5,46.0 65.2,65.0 66.0,84.0\"/><circle class=\"gh\" cx=\"60.0\" cy=\"37.0\" r=\"5.5\"/><circle class=\"gd\" cx=\"55.0\" cy=\"61.8\" r=\"3.6\"/><circle class=\"gd\" cx=\"65.0\" cy=\"61.8\" r=\"3.6\"/><polyline class=\"k\" points=\"60.0,46.0 60.0,33.0\"/><polyline class=\"k\" points=\"52.0,33.0 68.0,33.0\"/><polyline class=\"k\" points=\"55.5,46.0 64.5,46.0\"/><polyline class=\"k\" points=\"52.0,33.0 38.8,40.2 25.0,38.0\"/><polyline class=\"k\" points=\"68.0,33.0 81.2,40.2 95.0,38.0\"/><polyline class=\"k\" points=\"55.5,46.0 54.8,65.0 54.0,84.0\"/><polyline class=\"k\" points=\"64.5,46.0 65.2,65.0 66.0,84.0\"/><circle class=\"kh\" cx=\"60.0\" cy=\"37.0\" r=\"5.5\"/><circle class=\"kd\" cx=\"25.0\" cy=\"38.0\" r=\"3.6\"/><circle class=\"kd\" cx=\"95.0\" cy=\"38.0\" r=\"3.6\"/><path class=\"ar\" d=\"M67.0,57.3 Q73.8,42.1 89.1,39.1\"/><path class=\"ah\" d=\"M86.4,42.8 L94.0,38.2 L85.3,36.8Z\"/>", "hs": "<path class=\"pr\" d=\"M4,84 H116\"/><polyline class=\"g\" points=\"60.0,48.0 60.0,20.0\"/><polyline class=\"g\" points=\"53.0,20.0 67.0,20.0\"/><polyline class=\"g\" points=\"55.5,48.0 64.5,48.0\"/><polyline class=\"g\" points=\"53.0,20.0 51.5,34.9 50.0,48.8\"/><polyline class=\"g\" points=\"67.0,20.0 68.5,34.9 70.0,48.8\"/><polyline class=\"g\" points=\"55.5,48.0 49.2,65.9 55.0,84.0\"/><polyline class=\"g\" points=\"64.5,48.0 70.8,65.9 65.0,84.0\"/><circle class=\"gh\" cx=\"60.0\" cy=\"11.0\" r=\"5.5\"/><circle class=\"gd\" cx=\"50.0\" cy=\"48.8\" r=\"3.6\"/><circle class=\"gd\" cx=\"70.0\" cy=\"48.8\" r=\"3.6\"/><polyline class=\"k\" points=\"60.0,48.0 60.0,14.0\"/><polyline class=\"k\" points=\"53.0,14.0 67.0,14.0\"/><polyline class=\"k\" points=\"55.5,48.0 64.5,48.0\"/><polyline class=\"k\" points=\"53.0,14.0 51.5,28.9 50.0,42.8\"/><polyline class=\"k\" points=\"67.0,14.0 68.5,28.9 70.0,42.8\"/><polyline class=\"k\" points=\"55.5,48.0 49.2,65.9 55.0,84.0\"/><polyline class=\"k\" points=\"64.5,48.0 70.8,65.9 65.0,84.0\"/><circle class=\"kh\" cx=\"60.0\" cy=\"5.0\" r=\"5.5\"/><circle class=\"kd\" cx=\"50.0\" cy=\"42.8\" r=\"3.6\"/><circle class=\"kd\" cx=\"70.0\" cy=\"42.8\" r=\"3.6\"/><path class=\"ar\" d=\"M84.0,21.2 Q84.0,17.0 84.0,14.2\"/><path class=\"ah\" d=\"M87.0,17.5 L84.0,9.2 L81.0,17.5Z\"/>", "cb": "<path class=\"pr\" d=\"M4,84 H116\"/><polyline class=\"g\" points=\"56.0,46.0 56.0,65.0 56.0,84.0 62.0,84.0\"/><polyline class=\"g\" points=\"56.0,46.0 56.0,16.0\"/><polyline class=\"g\" points=\"56.0,16.0 57.5,30.9 59.0,44.8\"/><circle class=\"gh\" cx=\"56.0\" cy=\"7.0\" r=\"5.5\"/><circle class=\"gb\" cx=\"59.0\" cy=\"44.8\" r=\"6.5\"/><polyline class=\"k\" points=\"56.0,46.0 56.0,65.0 56.0,84.0 62.0,84.0\"/><polyline class=\"k\" points=\"56.0,46.0 56.0,16.0\"/><polyline class=\"k\" points=\"56.0,16.0 58.1,30.8 69.0,22.0\"/><circle class=\"kh\" cx=\"56.0\" cy=\"7.0\" r=\"5.5\"/><circle class=\"kb\" cx=\"69.0\" cy=\"22.0\" r=\"6.5\"/><path class=\"ar\" d=\"M58.2,39.9 Q56.7,30.2 64.0,25.3\"/><path class=\"ah\" d=\"M62.9,29.7 L68.2,22.6 L59.6,24.6Z\"/>", "cm": "<path class=\"pr\" d=\"M4,84 H116\"/><polyline class=\"g\" points=\"56.0,46.0 56.0,65.0 56.0,84.0 62.0,84.0\"/><polyline class=\"g\" points=\"56.0,46.0 56.0,16.0\"/><polyline class=\"g\" points=\"56.0,16.0 57.5,30.9 59.0,44.8\"/><circle class=\"gh\" cx=\"56.0\" cy=\"7.0\" r=\"5.5\"/><circle class=\"gd\" cx=\"59.0\" cy=\"44.8\" r=\"3.6\"/><polyline class=\"k\" points=\"56.0,46.0 56.0,65.0 56.0,84.0 62.0,84.0\"/><polyline class=\"k\" points=\"56.0,46.0 56.0,16.0\"/><polyline class=\"k\" points=\"56.0,16.0 58.1,30.8 69.0,22.0\"/><circle class=\"kh\" cx=\"56.0\" cy=\"7.0\" r=\"5.5\"/><circle class=\"kd\" cx=\"69.0\" cy=\"22.0\" r=\"3.6\"/><path class=\"ar\" d=\"M58.2,39.9 Q56.7,30.2 64.0,25.3\"/><path class=\"ah\" d=\"M62.9,29.7 L68.2,22.6 L59.6,24.6Z\"/>", "sg": "<path class=\"pr\" d=\"M4,84 H116\"/><polyline class=\"g\" points=\"54.0,46.0 56.0,64.9 58.0,83.8 64.0,83.8\"/><polyline class=\"g\" points=\"54.0,46.0 54.0,16.0\"/><polyline class=\"g\" points=\"54.0,16.0 50.5,30.6 64.0,27.0\"/><circle class=\"gh\" cx=\"54.0\" cy=\"7.0\" r=\"5.5\"/><circle class=\"gd\" cx=\"64.0\" cy=\"27.0\" r=\"3.6\"/><polyline class=\"k\" points=\"38.0,64.0 57.0,65.0 58.0,84.0 64.0,84.0\"/><polyline class=\"k\" points=\"38.0,64.0 53.0,38.0\"/><polyline class=\"k\" points=\"53.0,38.0 50.4,52.8 62.0,45.0\"/><circle class=\"kh\" cx=\"57.5\" cy=\"30.2\" r=\"5.5\"/><circle class=\"kd\" cx=\"62.0\" cy=\"45.0\" r=\"3.6\"/><path class=\"ar\" d=\"M63.6,30.6 Q63.0,36.0 62.6,39.6\"/><path class=\"ah\" d=\"M59.9,36.0 L62.0,44.6 L66.0,36.6Z\"/>", "fb": "<path class=\"pr\" d=\"M4,84 H116\"/><rect class=\"pb\" x=\"2\" y=\"62\" width=\"28\" height=\"4\" rx=\"1.5\"/><path class=\"pr\" d=\"M7,66 V84 M25,66 V84\"/><polyline class=\"g\" points=\"54.0,47.0 63.7,63.3 73.4,79.7 79.4,79.7\"/><polyline class=\"g\" points=\"54.0,47.0 42.9,62.5 24.0,61.0 19.0,63.0\"/><polyline class=\"g\" points=\"54.0,47.0 54.0,17.0\"/><polyline class=\"g\" points=\"54.0,17.0 54.5,32.0 55.0,46.0\"/><circle class=\"gh\" cx=\"54.0\" cy=\"8.0\" r=\"5.5\"/><circle class=\"gd\" cx=\"55.0\" cy=\"46.0\" r=\"3.6\"/><polyline class=\"k\" points=\"52.0,64.0 70.9,65.7 76.0,84.0 82.0,84.0\"/><polyline class=\"k\" points=\"52.0,64.0 36.6,75.2 24.0,61.0 19.0,63.0\"/><polyline class=\"k\" points=\"52.0,64.0 54.1,34.1\"/><polyline class=\"k\" points=\"54.1,34.1 54.1,49.1 54.0,63.1\"/><circle class=\"kh\" cx=\"54.7\" cy=\"25.1\" r=\"5.5\"/><circle class=\"kd\" cx=\"54.0\" cy=\"63.1\" r=\"3.6\"/><path class=\"ar\" d=\"M43.6,44.4 Q43.0,49.5 42.6,52.9\"/><path class=\"ah\" d=\"M40.0,49.2 L42.0,57.9 L46.0,50.0Z\"/>", "sr": "<path class=\"pr\" d=\"M4,84 H116\"/><polyline class=\"g\" points=\"50.0,46.0 53.0,64.8 55.9,83.5 61.9,83.5\"/><polyline class=\"g\" points=\"50.0,46.0 50.0,16.0\"/><polyline class=\"g\" points=\"50.0,16.0 51.2,30.9 52.4,44.9\"/><circle class=\"gh\" cx=\"50.0\" cy=\"7.0\" r=\"5.5\"/><circle class=\"gb\" cx=\"52.4\" cy=\"44.9\" r=\"6.5\"/><polyline class=\"k\" points=\"38.0,47.0 45.5,64.4 53.1,81.9 59.1,81.9\"/><polyline class=\"k\" points=\"38.0,47.0 65.4,34.8\"/><polyline class=\"k\" points=\"65.4,34.8 64.2,49.7 63.0,63.7\"/><circle class=\"kh\" cx=\"73.6\" cy=\"31.1\" r=\"5.5\"/><circle class=\"kb\" cx=\"63.0\" cy=\"63.7\" r=\"6.5\"/><path class=\"ar\" d=\"M56.1,47.2 Q62.9,51.4 63.0,57.7\"/><path class=\"ah\" d=\"M59.9,54.4 L63.0,62.7 L66.0,54.4Z\"/>", "ht": "<path class=\"pr\" d=\"M4,84 H116\"/><rect class=\"pb\" x=\"2\" y=\"56\" width=\"22\" height=\"4\" rx=\"1.5\"/><path class=\"pr\" d=\"M7,60 V84 M19,60 V84\"/><polyline class=\"g\" points=\"40.0,74.0 58.7,70.5 72.0,84.0 78.0,84.0\"/><polyline class=\"g\" points=\"40.0,74.0 20.0,54.0\"/><polyline class=\"g\" points=\"20.0,54.0 34.7,57.0 40.0,70.0\"/><circle class=\"gh\" cx=\"12.2\" cy=\"49.5\" r=\"5.5\"/><circle class=\"gb\" cx=\"40.0\" cy=\"74.0\" r=\"6.5\"/><polyline class=\"k\" points=\"48.0,54.0 59.9,68.8 71.7,83.7 77.7,83.7\"/><polyline class=\"k\" points=\"48.0,54.0 19.0,53.0\"/><polyline class=\"k\" points=\"19.0,53.0 33.9,51.5 47.8,50.0\"/><circle class=\"kh\" cx=\"10.3\" cy=\"50.7\" r=\"5.5\"/><circle class=\"kb\" cx=\"48.0\" cy=\"54.0\" r=\"6.5\"/><path class=\"ar\" d=\"M41.6,70.0 Q44.0,64.0 45.8,59.6\"/><path class=\"ah\" d=\"M47.4,63.8 L47.6,54.9 L41.7,61.5Z\"/>", "mo": "<path class=\"pr\" d=\"M4,84 H116\"/><rect class=\"pb\" x=\"56\" y=\"81\" width=\"20\" height=\"3\" rx=\"1\"/><polyline class=\"g\" points=\"56.0,43.0 56.0,62.0 56.0,81.0 63.0,81.0\"/><polyline class=\"g\" points=\"56.0,43.0 56.0,13.0\"/><polyline class=\"g\" points=\"56.0,13.0 56.3,28.0 56.5,42.0\"/><circle class=\"gh\" cx=\"56.0\" cy=\"4.0\" r=\"5.5\"/><circle class=\"gd\" cx=\"56.5\" cy=\"42.0\" r=\"3.6\"/><polyline class=\"k\" points=\"58.0,38.0 59.0,57.0 60.0,75.9 65.0,80.9\"/><polyline class=\"k\" points=\"58.0,38.0 58.0,8.0\"/><polyline class=\"k\" points=\"58.0,8.0 58.3,23.0 58.5,37.0\"/><circle class=\"kh\" cx=\"58.0\" cy=\"-1.0\" r=\"5.5\"/><circle class=\"kd\" cx=\"58.5\" cy=\"37.0\" r=\"3.6\"/><path class=\"ar\" d=\"M48.0,81.2 Q48.0,77.0 48.0,74.2\"/><path class=\"ah\" d=\"M51.0,77.5 L48.0,69.2 L45.0,77.5Z\"/>", "pl": "<path class=\"pr\" d=\"M4,84 H116\"/><polyline class=\"g\" stroke-dasharray=\"7 6\" points=\"57.0,81.7 76.0,81.8 95.0,82.0 98.0,83.0\"/><polyline class=\"g\" stroke-dasharray=\"7 6\" points=\"57.0,81.7 28.0,64.0\"/><polyline class=\"g\" stroke-dasharray=\"7 6\" points=\"28.0,64.0 28.0,79.0 14.0,80.0\"/><circle class=\"gh\" cx=\"19.2\" cy=\"62.1\" r=\"5.5\"/><polyline class=\"k\" points=\"57.0,71.7 75.5,76.1 93.9,80.6 96.9,81.6\"/><polyline class=\"k\" points=\"57.0,71.7 28.0,64.0\"/><polyline class=\"k\" points=\"28.0,64.0 28.0,79.0 14.0,80.0\"/><circle class=\"kh\" cx=\"19.2\" cy=\"62.1\" r=\"5.5\"/>", "rj": "<path class=\"pr\" d=\"M4,84 H116\"/><polyline class=\"g\" points=\"56.0,80.0 73.2,72.0 92.0,75.0 93.0,70.0\"/><polyline class=\"g\" points=\"56.0,80.0 27.0,80.0\"/><polyline class=\"g\" points=\"27.0,80.0 41.2,75.3 54.0,81.0\"/><circle class=\"gh\" cx=\"18.0\" cy=\"80.0\" r=\"5.5\"/><polyline class=\"k\" points=\"56.0,80.0 57.0,61.0 58.0,42.1 63.0,41.1\"/><polyline class=\"k\" points=\"56.0,80.0 27.0,80.0\"/><polyline class=\"k\" points=\"27.0,80.0 41.2,75.3 54.0,81.0\"/><circle class=\"kh\" cx=\"18.0\" cy=\"80.0\" r=\"5.5\"/><path class=\"ar\" d=\"M87.2,73.5 Q66.6,67.1 60.0,47.7\"/><path class=\"ah\" d=\"M63.9,49.9 L58.3,43.0 L58.2,51.9Z\"/>", "cl": "<path class=\"pr\" d=\"M4,84 H116\"/><polyline class=\"g\" points=\"58.0,80.0 72.1,67.2 84.0,82.0 90.0,82.0\"/><polyline class=\"g\" points=\"58.0,80.0 29.0,80.0\"/><polyline class=\"g\" points=\"29.0,80.0 29.3,65.0 38.0,76.0\"/><circle class=\"gh\" cx=\"20.0\" cy=\"80.0\" r=\"5.5\"/><circle class=\"gd\" cx=\"38.0\" cy=\"76.0\" r=\"3.6\"/><polyline class=\"k\" points=\"58.0,80.0 72.1,67.2 84.0,82.0 90.0,82.0\"/><polyline class=\"k\" points=\"58.0,80.0 32.0,65.0\"/><polyline class=\"k\" points=\"32.0,65.0 37.1,50.9 42.0,64.0\"/><circle class=\"kh\" cx=\"24.6\" cy=\"59.8\" r=\"5.5\"/><circle class=\"kd\" cx=\"42.0\" cy=\"64.0\" r=\"3.6\"/><path class=\"ar\" d=\"M32.5,70.3 Q37.6,67.0 36.8,62.5\"/><path class=\"ah\" d=\"M40.4,65.2 L35.9,57.6 L34.4,66.3Z\"/>", "rr": "<path class=\"pr\" d=\"M4,84 H116\"/><polyline class=\"g\" points=\"46.0,80.0 63.1,71.7 82.0,70.0 88.0,70.0\"/><polyline class=\"g\" points=\"46.0,80.0 31.9,53.5\"/><polyline class=\"g\" points=\"31.9,53.5 41.8,64.8 54.0,58.0\"/><circle class=\"gh\" cx=\"27.7\" cy=\"45.6\" r=\"5.5\"/><circle class=\"gd\" cx=\"54.0\" cy=\"58.0\" r=\"3.6\"/><polyline class=\"k\" points=\"46.0,80.0 63.1,71.7 82.0,70.0 88.0,70.0\"/><polyline class=\"k\" points=\"46.0,80.0 31.9,53.5\"/><polyline class=\"k\" points=\"31.9,53.5 42.4,64.2 50.0,76.0\"/><circle class=\"kh\" cx=\"27.7\" cy=\"45.6\" r=\"5.5\"/><circle class=\"kd\" cx=\"50.0\" cy=\"76.0\" r=\"3.6\"/><path class=\"ar\" d=\"M55.8,61.2 Q59.8,68.7 54.4,72.7\"/><path class=\"ah\" d=\"M55.3,68.3 L50.4,75.7 L58.9,73.2Z\"/>", "lt": "<path class=\"pr\" d=\"M4,84 H116\"/><polyline class=\"g\" stroke-dasharray=\"7 6\" points=\"56.9,80.2 75.8,81.0 94.8,81.7 98.8,81.7\"/><polyline class=\"g\" stroke-dasharray=\"7 6\" points=\"56.9,80.2 28.0,62.0\"/><polyline class=\"g\" stroke-dasharray=\"7 6\" points=\"28.0,62.0 28.0,77.0 14.0,78.0\"/><circle class=\"gh\" cx=\"19.5\" cy=\"58.9\" r=\"5.5\"/><polyline class=\"k\" points=\"56.9,70.2 75.2,75.0 93.6,79.9 97.6,79.9\"/><polyline class=\"k\" points=\"56.9,70.2 28.0,62.0\"/><polyline class=\"k\" points=\"28.0,62.0 28.0,77.0 14.0,78.0\"/><circle class=\"kh\" cx=\"19.5\" cy=\"58.9\" r=\"5.5\"/>"};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)&&n>0?n:0};
+const fr=n=>Math.round(n).toLocaleString('fr-FR');
+const kgs=n=>(Math.round(n*100)/100).toLocaleString('fr-FR');
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+const ses=id=>P.find(s=>s.id===id);
+const filled=(e,r)=>e.t?num(r.s)>0:num(r.r)>0;
+const restOf=(S,i)=>S.circuit?45:i<2?120:90;
+const restTxt=s=>s===120?'repos 2 min':s===90?'repos 1 min 30':'45 s avant l’exercice suivant';
+
+let st={sid:null,drafts:{}}, hist=[], hmode='local', col=null, dlds=null;
+
+const blank=()=>({r:'',kg:'',s:'',d:false,t:0});
+function draft(sid){
+ let d=st.drafts[sid];const S=ses(sid);
+ if(d&&d.saved&&Date.now()-d.edit>16*36e5)d=null;
+ if(!d){d={ex:{},saved:null,meta:null,edit:Date.now()};st.drafts[sid]=d}
+ S.ex.forEach(e=>{if(!d.ex[e.id])d.ex[e.id]={v:0,sets:Array.from({length:e.k},blank)}});
+ return d}
+const cur=()=>draft(st.sid);
+function save(){cur().edit=Date.now();LS.set('carnet.v1',st)}
+
+/* ---------- résumé texte ---------- */
+function fmt(e,sets){
+ const f=sets.filter(r=>filled(e,r));if(!f.length)return '';
+ if(e.t)return f.map(r=>fr(num(r.s))+' s').join(' · ')+(e.sides?' par côté':'');
+ const w=f.map(r=>num(r.kg));
+ if(!e.bw&&w.every(x=>x>0&&x===w[0]))return f.map(r=>fr(num(r.r))).join(' · ')+' × '+kgs(w[0])+' kg';
+ if(w.some(x=>x>0))return f.map(r=>fr(num(r.r))+(num(r.kg)?' × '+kgs(num(r.kg))+' kg':' reps')).join(' · ');
+ return f.map(r=>fr(num(r.r))).join(' · ')+' reps'}
+function totals(S,d){let n=0,v=0;S.ex.forEach(e=>d.ex[e.id].sets.forEach(r=>{if(filled(e,r)){n++;if(!e.t)v+=num(r.r)*num(r.kg)}}));return{n,v}}
+function exName(e,x){return e.n+(e.v&&x.v>0?' ('+e.v[x.v][0].toLowerCase()+')':'')}
+function summary(S,d){
+ const L=[];S.ex.forEach(e=>{const x=d.ex[e.id],t=fmt(e,x.sets);if(t)L.push('• '+exName(e,x)+' : '+t)});
+ const T=totals(S,d);
+ return L.join('\n')+'\n\n'+T.n+' série'+(T.n>1?'s':'')+(T.v?' · '+fr(T.v)+' kg soulevés':'')+'\nProgramme home training, séance '+S.n+(S.circuit?' (3 tours)':'')}
+
+/* ---------- dernière fois ---------- */
+function lastOf(sid,eid){const d=st.drafts[sid];for(const h of hist){if(h.sid===sid&&h.id!==d?.saved&&h.ex?.[eid])return{h,x:h.ex[eid]}}return null}
+const dshort=ms=>new Date(ms).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+function hints(){
+ const S=ses(st.sid),d=cur();
+ S.ex.forEach(e=>{
+  const li=document.querySelector(`.ex[data-e="${e.id}"]`);if(!li)return;
+  const L=lastOf(S.id,e.id),x=d.ex[e.id];
+  const t=L?fmt(e,L.x.sets):'';
+  li.querySelector('.last').innerHTML=t?`<b>Dernière fois</b> (${esc(dshort(L.h.start))}) : ${esc(t)}`:'';
+  const up=li.querySelector('.up'),ls=L?L.x.sets.filter(r=>filled(e,r)):[];
+  up.hidden=!(e.hi&&ls.length&&ls.every(r=>num(r.r)>=e.hi)&&(e.hiV==null||L.x.v===e.hiV));
+  if(e.msg)up.textContent=e.msg;
+  x.sets.forEach((r,i)=>{
+   const p=L?.x.sets[i]||{};
+   const set=(k,v)=>{const el=li.querySelector(`[data-i="${i}"][data-k="${k}"]`);if(el)el.placeholder=v||''};
+   set(e.t?'s':'r',e.t?p.s:p.r);
+   if(!e.bw){let pk=p.kg;for(let j=i-1;j>=0;j--){if(num(x.sets[j].kg)){pk=x.sets[j].kg;break}}set('kg',pk)}
+  })})}
+
+/* ---------- rendu ---------- */
+function fld(e,i,k,v,u,lab){return `<span class="f"><input id="${e.id}-${i}-${k}" data-e="${e.id}" data-i="${i}" data-k="${k}" inputmode="${k==='kg'?'decimal':'numeric'}" autocomplete="off" enterkeyhint="next" value="${esc(v)}" aria-label="${lab} ${i+1}"><span>${u}</span></span>`}
+function row(S,e,r,i){
+ const f1=e.t?fld(e,i,'s',r.s,'s','Durée série'):fld(e,i,'r',r.r,'reps','Répétitions série');
+ const f2=e.bw?'':fld(e,i,'kg',r.kg,'kg','Charge série');
+ return `<div class="set${e.bw?' one':''}${r.d?' done':''}" data-row="${i}"><label for="${e.id}-${i}-${e.t?'s':'r'}">${S.circuit?'T':'S'}${i+1}</label>${f1}${f2}<button class="ok" type="button" data-ok="${i}" aria-pressed="${r.d}" aria-label="Valider la série ${i+1}">✓</button></div>`}
+function card(S,e,ei,d){
+ const x=d.ex[e.id];
+ return `<li class="ex" data-e="${e.id}"><div class="top"><div><h3><i>${ei+1}</i>${esc(e.n)}</h3>
+ <div class="meta"><b>${esc(e.p)}</b><span>${restTxt(restOf(S,ei))}</span>${e.w?`<span>${esc(e.w)}</span>`:''}<span class="up" hidden>Augmente la charge</span></div>
+ <p class="tip">${esc(e.tip)}</p></div>${FIG[e.id]?`<svg class="fig" viewBox="0 -14 120 104" role="img" aria-label="${esc(e.n)} : ${e.t?'bonne position en foncé, erreur à éviter en pointillés':'départ en clair, arrivée en foncé, flèche orange pour le sens du mouvement'}">${FIG[e.id]}</svg>`:''}</div>
+ ${e.v?`<select data-v="${e.id}" aria-label="Variante">${e.v.map((v,i)=>`<option value="${i}"${i===x.v?' selected':''}>${esc(v[0])}</option>`).join('')}</select>`:''}
+ <p class="last"></p>
+ <div class="sets">${x.sets.map((r,i)=>row(S,e,r,i)).join('')}</div>
+ <div class="more"><button class="lnk" type="button" data-add>+ Ajouter ${S.circuit?'un tour':'une série'}</button><button class="lnk" type="button" data-del>Retirer la dernière</button></div></li>`}
+function render(){
+ const S=ses(st.sid),d=cur();
+ $('#tabs').innerHTML=P.map(s=>`<button type="button" data-s="${s.id}" aria-pressed="${s.id===st.sid}"><b>Séance ${s.n}</b><span>${s.day} · ${esc(s.name)}</span></button>`).join('');
+ $('#sn').textContent='Séance '+S.n+' — '+S.name;
+ $('#sd').textContent=(S.dur>=60?'environ 1 h':'15 à 20 min')+' · '+S.ex.length+' exercices';
+ $('#note').textContent=S.circuit?'Circuit de 3 tours : enchaîne les 5 exercices, 45 s de repos entre chacun. Chaque ligne T1, T2, T3 correspond à un tour. Sur les vignettes de planche, les pointillés montrent l’erreur à éviter.':'Chaque série s’arrête à 1 ou 2 reps de l’échec, descente contrôlée en 2 à 3 s. Quand tu atteins le haut de la fourchette sur toutes les séries, augmente la charge. Sur les vignettes : départ en clair, arrivée en foncé, la flèche orange donne le sens du mouvement.';
+ $('#list').innerHTML=S.ex.map((e,i)=>card(S,e,i,d)).join('');
+ hints();tally()}
+function tally(){
+ const S=ses(st.sid),d=cur(),T=totals(S,d);
+ $('#nb').textContent=T.n+' série'+(T.n>1?'s':'');
+ $('#vol').textContent=T.n?(T.v?fr(T.v)+' kg soulevés':'Poids du corps'):'Rien de noté pour l’instant';
+ const ts=[];S.ex.forEach(e=>d.ex[e.id].sets.forEach(r=>{if(r.t)ts.push(r.t)}));
+ $('#ss').textContent=ts.length?'Commencée à '+new Date(Math.min(...ts)).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):''}
+function rowEl(eid,i){return document.querySelector(`.ex[data-e="${eid}"] [data-row="${i}"]`)}
+
+/* ---------- saisie ---------- */
+const list=$('#list');
+list.addEventListener('input',ev=>{
+ const t=ev.target;if(!t.dataset.k)return;
+ const S=ses(st.sid),e=S.ex.find(x=>x.id===t.dataset.e),r=cur().ex[e.id].sets[+t.dataset.i];
+ r[t.dataset.k]=t.value;
+ const x=cur().ex[e.id],i=+t.dataset.i;
+ if(t.dataset.k==='r'&&!e.bw&&!num(r.kg)&&!r.t&&filled(e,r)){for(let j=i-1;j>=0;j--){if(num(x.sets[j].kg)){r.kg=x.sets[j].kg;const k=rowEl(e.id,i).querySelector('[data-k="kg"]');if(k)k.value=r.kg;break}}}
+ if(filled(e,r)){if(!r.t)r.t=Date.now()}else{r.t=0;r.d=false;const el=rowEl(e.id,t.dataset.i);el.classList.remove('done');el.querySelector('.ok').setAttribute('aria-pressed','false')}
+ save();tally();if(t.dataset.k==='kg')hints()});
+list.addEventListener('change',ev=>{const s=ev.target.dataset.v;if(s==null)return;cur().ex[s].v=+ev.target.value;save()});
+list.addEventListener('click',ev=>{
+ const b=ev.target.closest('button');if(!b)return;
+ const li=b.closest('.ex'),S=ses(st.sid),ei=S.ex.findIndex(x=>x.id===li.dataset.e),e=S.ex[ei],x=cur().ex[e.id];
+ if(b.dataset.ok!=null){
+  const i=+b.dataset.ok,r=x.sets[i],el=rowEl(e.id,i);
+  if(r.d){r.d=false}else{
+   {for(const k of ['r','s','kg']){const inp=el.querySelector(`[data-k="${k}"]`);if(inp&&!inp.value&&num(inp.placeholder)){inp.value=inp.placeholder;r[k]=inp.placeholder}}}
+   if(!filled(e,r)){el.querySelector('input').focus();return}
+   r.d=true;if(!r.t)r.t=Date.now();rest(restOf(S,ei))}
+  el.classList.toggle('done',r.d);b.setAttribute('aria-pressed',String(r.d));save();tally();hints();return}
+ if(b.hasAttribute('data-add')){x.sets.push(blank())}
+ else if(b.hasAttribute('data-del')){if(x.sets.length<2)return;x.sets.pop()}
+ else return;
+ li.querySelector('.sets').innerHTML=x.sets.map((r,i)=>row(S,e,r,i)).join('');save();hints();tally()});
+$('#tabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-s]');if(!b||b.dataset.s===st.sid)return;st.sid=b.dataset.s;LS.set('carnet.v1',st);render();window.scrollTo({top:0})});
+
+/* ---------- vider / toast ---------- */
+let undoFn=null,toastT=0;
+function toast(msg,undo){$('#tm').textContent=msg;$('#tu').hidden=!undo;undoFn=undo;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('#toast').hidden=true;undoFn=null},6000)}
+$('#tu').addEventListener('click',()=>{const f=undoFn;undoFn=null;$('#toast').hidden=true;f&&f()});
+$('#clear').addEventListener('click',()=>{const sid=st.sid,old=st.drafts[sid];delete st.drafts[sid];draft(sid);save();render();toast('Séance vidée',()=>{st.drafts[sid]=old;save();render()})});
+
+/* ---------- minuteur de repos ---------- */
+let rEnd=0,rInt=0;
+function rest(sec){rEnd=Date.now()+sec*1e3;$('#rest').hidden=false;clearInterval(rInt);tick();rInt=setInterval(tick,250)}
+function tick(){const left=Math.ceil((rEnd-Date.now())/1e3),b=$('#rest');
+ if(left<=-4){clearInterval(rInt);b.hidden=true;return}
+ b.classList.toggle('zero',left<=0);
+ $('#rt').textContent=left<=0?'go':Math.floor(left/60)+':'+String(left%60).padStart(2,'0')}
+$('#rest').addEventListener('click',()=>{clearInterval(rInt);$('#rest').hidden=true});
+
+// FIT-START
+const CRCT=[0x0000,0xCC01,0xD801,0x1400,0xF001,0x3C00,0x2800,0xE401,0xA001,0x6C00,0x7800,0xB401,0x5000,0x9C01,0x8801,0x4400];
+function crc16(b,from,to){let c=0;for(let i=from;i<to;i++){const x=b[i];let t=CRCT[c&15];c=(c>>4)&0x0FFF;c=c^t^CRCT[x&15];t=CRCT[c&15];c=(c>>4)&0x0FFF;c=c^t^CRCT[(x>>4)&15]}return c}
+function buildFit(w){
+ const T=ms=>Math.round(ms/1e3)-631065600,o=[],EN=0,U8=2,U16=0x84,U32=0x86,U32Z=0x8C,NA=0xFFFF;
+ const SZ={[EN]:1,[U8]:1,[U16]:2,[U32]:4,[U32Z]:4},def={};
+ const put=(v,n)=>{for(let i=0;i<n;i++)o.push(Math.floor(v/2**(8*i))%256)};
+ const m=(l,num,f,vals)=>{if(!def[l]){def[l]=1;o.push(0x40|l,0,0);put(num,2);o.push(f.length);f.forEach(([n,b])=>o.push(n,SZ[b],b))}o.push(l);f.forEach(([,b],i)=>put(vals[i],SZ[b]))};
+ const s=T(w.start),e=T(w.end),el=(e-s)*1e3,EV=[[253,U32],[0,EN],[1,EN],[4,U8]];
+ m(0,0,[[0,EN],[1,U16],[2,U16],[3,U32Z],[4,U32]],[4,255,1,s||1,s]);
+ m(1,21,EV,[s,0,0,0]);
+ const SF=[[254,U32],[0,U32],[3,U16],[4,U16],[5,U8],[6,U32],[7,U16],[8,U16],[9,U16],[10,U16]];
+ w.sets.forEach((x,i)=>{const a=x.active,kg=a&&x.kg>0;m(2,225,SF,[T(x.e),Math.max(0,Math.round(x.e-x.s)),a&&x.reps>0?x.reps:NA,kg?Math.round(x.kg*16):NA,a?1:0,T(x.s),a?x.cat:NA,a?x.sub:NA,kg?1:NA,i])});
+ m(1,21,EV,[e,0,4,0]);
+ m(3,19,[[254,U16],[253,U32],[0,EN],[1,EN],[2,U32],[7,U32],[8,U32],[25,EN],[39,EN]],[0,e,9,1,s,el,el,10,20]);
+ m(4,18,[[254,U16],[253,U32],[0,EN],[1,EN],[2,U32],[5,EN],[6,EN],[7,U32],[8,U32],[25,U16],[26,U16],[28,EN]],[0,e,8,1,s,10,20,el,el,0,1,0]);
+ m(5,34,[[253,U32],[0,U32],[1,U16],[2,EN],[3,EN],[4,EN],[5,U32]],[e,el,1,0,26,1,e+Math.round(w.tz)]);
+ const out=new Uint8Array(16+o.length),dv=new DataView(out.buffer);
+ out.set([14,0x20,0,0,0,0,0,0,0x2E,0x46,0x49,0x54]);dv.setUint16(2,21223,true);dv.setUint32(4,o.length,true);
+ dv.setUint16(12,crc16(out,0,12),true);out.set(o,14);dv.setUint16(14+o.length,crc16(out,0,14+o.length),true);return out}
+function crc32(b){let c=~0;for(let i=0;i<b.length;i++){c^=b[i];for(let k=0;k<8;k++)c=(c>>>1)^(0xEDB88320&-(c&1))}return(~c)>>>0}
+function zip1(name,data,dt){
+ const nb=new TextEncoder().encode(name),n=nb.length,L=data.length,crc=crc32(data);
+ const tm=(dt.getHours()<<11)|(dt.getMinutes()<<5)|(dt.getSeconds()>>1),dy=((dt.getFullYear()-1980)<<9)|((dt.getMonth()+1)<<5)|dt.getDate();
+ const out=new Uint8Array(30+n+L+46+n+22),v=new DataView(out.buffer);let p=0;
+ const a=x=>{v.setUint16(p,x,true);p+=2},b=x=>{v.setUint32(p,x,true);p+=4};
+ b(0x04034b50);a(20);a(0x0800);a(0);a(tm);a(dy);b(crc);b(L);b(L);a(n);a(0);out.set(nb,p);p+=n;out.set(data,p);p+=L;
+ const cd=p;b(0x02014b50);a(20);a(20);a(0x0800);a(0);a(tm);a(dy);b(crc);b(L);b(L);a(n);a(0);a(0);a(0);a(0);b(0);b(0);out.set(nb,p);p+=n;
+ const cs=p-cd;b(0x06054b50);a(0);a(0);a(1);a(1);b(cs);b(cd);a(0);return out}
+function timeline(S,d,start,dur){
+ const items=[];S.ex.forEach((e,ei)=>d.ex[e.id].sets.forEach((r,si)=>{if(filled(e,r))items.push({e,ei,si,r,v:d.ex[e.id].v})}));
+ if(S.circuit)items.sort((a,b)=>a.si-b.si||a.ei-b.ei);
+ const act=it=>(it.e.t?num(it.r.s)*(it.e.sides||1):Math.min(90,Math.max(20,num(it.r.r)*4)))*1e3;
+ const ts=items.map(i=>i.r.t).filter(Boolean),live=items.length>=3&&ts.length===items.length&&Math.max(...ts)-Math.min(...ts)>=6e5;
+ const out=[];let E=start+dur*6e4;
+ if(live){items.sort((a,b)=>a.r.t-b.r.t);let prev=start;for(const it of items){const s=Math.max(it.r.t-act(it),prev+3e3),e=Math.max(it.r.t,s+act(it)*(it.e.t?1:.25));out.push({it,s,e});prev=e}}
+ else{const w=Math.min(8,dur*.12)*6e4,A=items.reduce((t,i)=>t+act(i),0),gap=items.length>1?Math.max(5e3,(E-start-w-A-6e4)/(items.length-1)):0;let t=start+w;for(const it of items){out.push({it,s:t,e:t+act(it)});t+=act(it)+gap}}
+ if(out.length)E=Math.max(E,out[out.length-1].e+3e4);
+ const sets=[];
+ out.forEach((o,k)=>{
+  if(k&&o.s>out[k-1].e)sets.push({s:out[k-1].e,e:o.s,active:0});
+  const e=o.it.e,vv=e.v?e.v[o.it.v]:null,c=vv?[vv[1],vv[2]]:e.c,base={active:1,reps:e.t?0:Math.round(num(o.it.r.r)),kg:e.bw?0:num(o.it.r.kg),cat:c[0],sub:c[1]};
+  if(e.sides&&e.t){const h=(o.e-o.s)/2;sets.push({...base,s:o.s,e:o.s+h},{...base,s:o.s+h,e:o.e})}else sets.push({...base,s:o.s,e:o.e})});
+ return{start:Math.min(start,out[0]?.s??start),end:E,sets}}
+// FIT-END
+
+/* ---------- export ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const toIn=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+function autoMeta(S,d){
+ const ts=[];S.ex.forEach(e=>d.ex[e.id].sets.forEach(r=>{if(filled(e,r)&&r.t)ts.push(r.t)}));ts.sort((a,b)=>a-b);
+ const warm=S.circuit?3:8;
+ if(ts.length>=3&&ts[ts.length-1]-ts[0]>=6e5)return{start:ts[0]-(warm+2)*6e4,dur:Math.round((ts[ts.length-1]-ts[0])/6e4)+warm+3};
+ return{start:Date.now()-S.dur*6e4,dur:S.dur}}
+function openX(){
+ const S=ses(st.sid),d=cur();
+ if(!totals(S,d).n){toast('Note au moins une série avant d’exporter');return}
+ const m=d.meta&&Date.now()-d.meta.at<16*36e5?d.meta:{...autoMeta(S,d),title:'Séance '+S.n+' · '+S.name};
+ $('#ti').value=m.title;$('#st').value=toIn(m.start);$('#du').value=m.dur;
+ $('#tx').value=summary(S,d);$('#ok').textContent='';
+ $('#dlg').hidden=false;$('#x').focus()}
+function closeX(){$('#dlg').hidden=true;$('#go').focus()}
+$('#go').addEventListener('click',openX);
+$('#x').addEventListener('click',closeX);
+$('#dlg').addEventListener('click',ev=>{if(ev.target.id==='dlg')closeX()});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#dlg').hidden)closeX()});
+for(const id of ['#ti','#st','#du'])$(id).addEventListener('input',()=>{const d=cur(),t=new Date($('#st').value).getTime();d.meta={at:Date.now(),title:$('#ti').value,start:isFinite(t)?t:Date.now(),dur:Math.max(5,num($('#du').value)||ses(st.sid).dur)};save()});
+function payload(){
+ const S=ses(st.sid),d=cur(),t=new Date($('#st').value).getTime(),start=isFinite(t)?t:Date.now(),dur=Math.max(5,Math.min(300,num($('#du').value)||S.dur));
+ const tl=timeline(S,d,start,dur),T=totals(S,d),ex={};
+ S.ex.forEach(e=>{const x=d.ex[e.id],f=x.sets.filter(r=>filled(e,r));if(f.length)ex[e.id]={v:x.v,sets:f.map(r=>({r:r.r,kg:r.kg,s:r.s}))}});
+ return{sid:S.id,title:$('#ti').value.trim()||'Séance '+S.n,start:tl.start,end:tl.end,tz:-new Date(tl.start).getTimezoneOffset()*60,n:T.n,vol:Math.round(T.v),ex,fs:tl.sets,sum:$('#tx').value}}
+function fname(h){const S=ses(h.sid),d=new Date(h.start);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'_seance-'+S.n+'-'+S.name.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+const solo=!window.claude;
+function saveNative(name,bytes){const u=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5e3)}
+async function fileOf(h){
+ const fit=buildFit({start:h.start,end:h.end,tz:h.tz,sets:h.fs}),nm=fname(h);
+ if(solo){saveNative(nm+'.fit',fit);return}
+ dlds=dlds||await use('downloads');
+ if(!dlds)throw{code:'unavailable'};
+ return dlds.save({filename:nm+'.zip',data:zip1(nm+'.fit',fit,new Date(h.start))})}
+const ERR={declined:'Téléchargement annulé.',rate_limited:'Patiente quelques secondes puis réessaie.',host_unavailable:'Cette app ne peut pas enregistrer de fichier : ouvre la page dans un navigateur ou sur ordinateur.',rejected_extension:'Le format .zip n’est pas accepté dans cette vue.',extension_not_enabled:'Le format .zip n’est pas disponible dans cette vue.'};
+const errTxt=e=>ERR[e?.code]||'Le téléchargement n’est pas disponible dans cette vue. Ouvre la page sur claude.ai.';
+$('#dl').addEventListener('click',async()=>{
+ const h=payload();$('#ok').textContent='Préparation du fichier…';
+ try{await fileOf(h);await keep(h);$('#ok').textContent='Fichier enregistré et séance ajoutée à l’historique.'}
+ catch(e){$('#ok').textContent=errTxt(e)}});
+$('#sv').addEventListener('click',async()=>{await keep(payload());$('#ok').textContent='Séance ajoutée à l’historique.'});
+async function copy(txt,btn){const was=btn.textContent;try{await navigator.clipboard.writeText(txt);btn.textContent='Copié'}catch(e){btn.textContent='Sélectionne et copie'}setTimeout(()=>btn.textContent=was,1800)}
+$('#ct').addEventListener('click',ev=>copy($('#ti').value,ev.currentTarget));
+$('#cx').addEventListener('click',ev=>copy($('#tx').value,ev.currentTarget));
+
+/* ---------- historique ---------- */
+async function keep(h){
+ const d=cur();const id=d.saved||'w'+Date.now();d.saved=id;save();
+ const doc={...h,id};hist=[doc,...hist.filter(x=>x.id!==id)].sort((a,b)=>b.start-a.start);
+ renderHist();hints();
+ if(hmode==='db'){const{id:_,...body}=doc;try{await col.doc(id).set(body)}catch(e){toast(e?.code==='quota_exceeded'?'Historique plein : supprime d’anciennes séances':'Historique non synchronisé, réessaie plus tard')}}
+  else{doc.loc=1;LS.set('carnet.hist.v1',hist)}}
+function renderHist(){
+ $('#hst').textContent=hist.length?(hmode==='db'?'Enregistré sur ton compte, retrouvé sur tous tes appareils.':'Enregistré dans ce navigateur.'):'Aucune séance enregistrée. Exporte ta première séance pour la retrouver ici, avec tes charges en rappel la fois suivante.';
+ $('#hl').innerHTML=hist.slice(0,40).map(h=>{const S=ses(h.sid);if(!S)return'';const m=Math.round((h.end-h.start)/6e4);
+  return `<li><b>${esc(dshort(h.start))} · Séance ${S.n} · ${esc(S.name)}</b><small>${esc(h.n)} séries · ${h.vol?esc(fr(h.vol))+' kg · ':''}${m} min</small><div><button class="lnk" type="button" data-f="${esc(h.id)}">Fichier</button><button class="lnk" type="button" data-x="${esc(h.id)}">Supprimer</button></div></li>`}).join('')}
+$('#hl').addEventListener('click',async ev=>{
+ const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.f){const h=hist.find(x=>x.id===b.dataset.f);try{await fileOf(h);toast('Fichier enregistré')}catch(e){toast(errTxt(e))}return}
+ const id=b.dataset.x,i=hist.findIndex(x=>x.id===id);if(i<0)return;
+ const h=hist[i];hist.splice(i,1);renderHist();hints();
+ let undone=false;
+ toast('Séance supprimée',()=>{undone=true;hist.splice(i,0,h);renderHist();hints()});
+ setTimeout(async()=>{if(undone)return;for(const k in st.drafts)if(st.drafts[k].saved===id)st.drafts[k].saved=null;LS.set('carnet.v1',st);
+  if(hmode==='db'){try{await col.doc(id).delete()}catch(e){}}else LS.set('carnet.hist.v1',hist)},6200)});
+async function loadHist(){
+ const cache=LS.get('carnet.hist.v1');if(Array.isArray(cache)){hist=cache;renderHist();hints()}
+ const [db,user]=await Promise.all([use('db'),use('user')]);
+ const uid=user?await user.id().catch(()=>null):null;
+ if(!db||!uid){hmode='local';renderHist();return}
+ col=db.collection('data/users/'+uid);
+ const tm=setTimeout(()=>{$('#hst').textContent='Historique injoignable pour l’instant.'},1e4);
+ try{const snap=await col.orderBy('start','desc').limit(80).get();clearTimeout(tm);hmode='db';
+  const ids=new Set(snap.docs.map(x=>x.id)),loc=(Array.isArray(cache)?cache:[]).filter(h=>h.loc&&!ids.has(h.id));
+  hist=[...snap.docs.map(x=>({...x.data(),id:x.id})),...loc].sort((a,b)=>b.start-a.start);renderHist();hints();
+  for(const h of loc){const{id,loc:_l,...body}=h;try{await col.doc(id).set(body);delete h.loc}catch(e){}}
+  LS.set('carnet.hist.v1',hist)}
+ catch(e){clearTimeout(tm);hmode='local';renderHist()}}
+
+/* ---------- démarrage ---------- */
+function start(data){
+ const saved=data&&data.drafts?data:LS.get('carnet.v1');
+ if(saved&&saved.drafts)st=saved;
+ const today=DAY[new Date().getDay()];
+ if(today&&(!st.sid||Date.now()-(st.drafts[st.sid]?.edit||0)>12*36e5))st.sid=today;
+ if(!st.sid||!ses(st.sid))st.sid='s1';
+ if(solo)$('#s1').textContent='Le fichier .fit se télécharge directement sur ton appareil.';
+ render();loadHist();if(!solo)use('downloads').then(x=>{dlds=x})}
+window.claude?.hot?.snapshot?.(()=>st);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
